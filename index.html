@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Find the small overspends that come back every month and never reach your report limit.">
+<title>Quiet Leaks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#fbfbfa;--card:#fff;--ink:#17282c;--soft:#5f6c6f;--line:#e6e8e6;--quiet:#c3cac9;--up:#2a78d6;--down:#e34948;--btn:#1f2324;--btnink:#fff;--warn:#fff3d6;--warnline:#d9a520;--err:#a82424;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#181a1a;--card:#1f2121;--ink:#e9ecea;--soft:#a3adab;--line:#343938;--quiet:#5a6462;--up:#3987e5;--down:#e66767;--btn:#edf1f4;--btnink:#10161b;--warn:#332a12;--warnline:#c4972a;--err:#ff9c9c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{max-width:920px;margin:auto;padding:0 20px}
+header{padding-top:36px}
+h1{font-size:1.65rem;line-height:1.25;letter-spacing:-.015em;margin:0 0 6px;font-weight:500}
+h2{font-size:1.1rem;font-weight:600;margin:0 0 4px}
+h3{font-size:1rem;font-weight:600;margin:0}
+p{margin:0 0 12px;max-width:66ch}.soft{color:var(--soft)}
+.lead{margin:0}
+section{margin:34px 0}
+button,.file{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-block}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.link{border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+:focus-visible,.file:focus-within{outline:3px solid var(--up);outline-offset:2px}
+input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+input[type=number]{width:8.5em;font-variant-numeric:tabular-nums}input[type=range]{padding:0;accent-color:var(--ink);width:100%}
+textarea{width:100%;resize:vertical}
+[aria-invalid=true]{border-color:var(--err);outline:1px solid var(--err)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
+.err{color:var(--err);white-space:pre-line}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin:12px 0 0}.key i,.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 11px;font-size:13px;max-width:270px}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px;margin-top:8px}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}.num{text-align:right;font-variant-numeric:tabular-nums}
+footer{padding-bottom:50px;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:18px}
+.fields label{display:block;font-weight:600}.fields input,.fields select{display:block;width:100%;margin-top:6px;font-weight:400}.fields small{display:block;color:var(--soft);font-weight:400;margin-top:5px}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.note{background:var(--warn);border:1px solid var(--warnline);border-radius:12px;padding:14px 16px;margin:16px 0 0;max-width:none}
+.chart{overflow-x:auto}.chart svg{display:block;width:100%;min-width:680px;height:auto;font-family:inherit}
+.chart text{fill:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}.chart text.v{fill:var(--ink);font-weight:600}
+.chart rect[data-tip]:hover{opacity:.8}
+td input{padding:6px 8px;border-radius:8px}td input[type=number]{width:100%;min-width:5.5em;text-align:right}td input[type=text]{width:100%;min-width:9em}
+td.num,th.num{padding-left:10px}tr.sum td{font-weight:600;border-bottom:0}tr.on td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+textarea.csv{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:10px 0}
+.h{height:10px;border-radius:4px;min-width:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:700px){.panel{padding:16px}.fields{grid-template-columns:1fr 1fr}}
+table{min-width:0}table.wide{min-width:640px}
+button.link{background:none;text-align:left}
+.num+td:not(.num),.num+th:not(.num){padding-left:18px}
+.grid{overflow-x:auto}.grid table{min-width:820px;border-collapse:separate;border-spacing:2px;font-size:12px;margin:0}.grid th,.grid td{border:0;padding:5px 4px;text-align:center;font-variant-numeric:tabular-nums;border-radius:4px;white-space:nowrap}.grid th:first-child{text-align:left;font-size:14px;font-weight:500;padding-right:10px}.grid tr.hit th:first-child{font-weight:600}.grid td.loud{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}.grid td.s{color:var(--soft)}
+.leaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:12px}.leaks b.big{display:block;font-size:1.5rem;font-weight:500;letter-spacing:-.01em;margin:4px 0}.leaks p{font-size:14px;margin:0 0 6px}
+</style>
+</head>
+<body>
+<header><h1>Quiet Leaks</h1><p class="lead" id="lead" aria-live="polite"></p><p class="soft" id="sub"></p></header>
+<main>
+<section class="panel"><h2>Your limits</h2><div class="fields" id="globals" style="margin-top:12px"></div><div class="row" style="margin-top:16px"><button id="reset">Reset sample</button></div></section>
+<section><h2>Over budget again and again, and never on the report</h2><p class="soft">Each of these stayed under your limit in every month of its run.</p><div class="leaks" id="leaks"></div></section>
+<section><h2>Every line, every month</h2><p class="soft">How far each line landed from budget, in thousands. Lines with a repeating miss are in bold.</p><div class="panel"><div class="grid" id="grid"></div><p class="key"><span><i style="background:var(--down)"></i>Over budget</span><span><i style="background:var(--up)"></i>Under budget</span><span><i style="outline:2px solid var(--ink);outline-offset:-2px"></i>Reached your report limit</span></p></div></section>
+<section><h2>What the report shows, and what the year shows</h2><p class="soft">Lines that reached your limit at least once, or have a repeating miss.</p><div id="compare"></div></section>
+<section><h2>How long should you wait?</h2><p class="soft">A short wait catches a leak early. It also flags lines that were only unlucky.</p><div id="wait"></div><p class="note" id="say"></p></section>
+<section><h2>Use your own numbers</h2><p>Copy the rows from a spreadsheet and paste them here. Each row is a cost line: its name, its monthly budget, then 3 to 12 months of actual cost, oldest first.</p>
+<label for="csv" class="vh">Rows to check</label><textarea class="csv" id="csv" rows="7" spellcheck="false"></textarea><p class="err" id="err" role="alert"></p><div class="row"><button class="main" id="load">Check these rows</button><button id="save">Download the results</button></div></section>
+<section><h2>How it's worked out</h2>
+<p><b>Miss</b> = actual cost − budget. A miss smaller than your "close enough" percent counts as on budget, and it ends a run.</p>
+<p><b>Repeating</b> means the latest months all missed in the same direction, for at least as many months as you asked for. A run that already ended isn't flagged.</p>
+<p><b>Quiet</b> means no month in the run reached your report limit.</p>
+<p><b>By luck</b> pretends each line is a coin flip every month: over or under, with nothing else going on. Real budgets aren't coin flips, so read it as a rough guide.</p>
+<p>It uses one budget for every month. If your budget changes with the season, a repeating miss may only mean the budget is flat and the cost isn't. The tool can't tell you why a line keeps missing. That takes a person who knows the line.</p></section>
+</main>
+<footer><p>Sample data for demonstration. The agency and its numbers are made up. Please don't enter patient information or private company data. Nothing you type leaves this tab, and nothing is saved when you close it.</p></footer>
+<script>
+// Small helpers shared by my finance apps.
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = (a, f = x => x) => a.reduce((t, x) => t + f(x), 0);
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+// $38,900 or $1.24M. Direction is said in words, so these drop the sign.
+const money = (n, d = 0) => { n = Math.abs(n); return n >= 999500 ? '$' + (n / 1e6).toFixed(2) + 'M' : '$' + n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}); };
+// Accounting style for tables: brackets when negative.
+const acct = (n, d = 0) => { const t = '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}); return n < 0 && /[1-9]/.test(t) ? `(${t})` : t; };
+const pct = (n, d = 1) => (Math.abs(n) * 100).toFixed(d) + '%';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+function table(heads, rows, sumRow) {
+  const cell = (c, t, i) => `<${t}${heads[i][0] === '#' ? ' class="num"' : ''}>${c}</${t}>`;
+  return `<div class="tbl"><table${heads.length > 4 ? ' class="wide"' : ''}><thead><tr>${heads.map((h, i) => cell(h.replace('#', ''), 'th', i)).join('')}</tr></thead><tbody>${
+    rows.map((r, n) => `<tr${sumRow && n === rows.length - 1 ? ' class="sum"' : ''}>${r.map((c, i) => cell(c, 'td', i)).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const limits = a => (/step=/.test(a) ? '' : 'step="any" ') + (/min=/.test(a) ? '' : 'min="0" ') + a;
+const numIn = (k, v, label, a = '') => `<input type="number" ${limits(a)} data-k="${k}" value="${v}" aria-label="${esc(label)}">`;
+const textIn = (k, v, label) => `<input type="text" data-k="${k}" value="${esc(v)}" aria-label="${esc(label)}">`;
+const field = (k, v, label, hint = '', a = '') => `<label>${label}<input type="number" ${limits(a)} data-k="${k}" value="${v}">${hint ? `<small>${hint}</small>` : ''}</label>`;
+
+// Inputs carry data-k="path.in.state". A bad number is marked and the last good result stays.
+function bind(state, render) {
+  document.addEventListener('input', e => {
+    const el = e.target, k = el.dataset.k;
+    if (!k) return;
+    const path = k.split('.'), last = path.pop(), at = path.reduce((o, p) => o[p], state);
+    if (el.type === 'number') {
+      const bad = el.value.trim() === '' || !el.checkValidity();
+      el.toggleAttribute('aria-invalid', bad); if (bad) el.setAttribute('aria-invalid', 'true');
+      el.title = bad ? el.validationMessage || 'Enter a number' : '';
+      if (bad) return;
+      at[last] = +el.value;
+    } else at[last] = el.value;
+    render();
+  });
+}
+
+const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
+document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); tip.hidden = !t; if (t) { tip.textContent = t.dataset.tip; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = e.clientY + 16 + 'px'; } });
+
+// CSV out
+function toCSV(rows) { return '\uFEFF' + rows.map(r => r.map(c => { c = String(c); if (/^[=+\-@\t\r]/.test(c) && isNaN(c)) c = "'" + c; return /[",\n\r]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(',')).join('\r\n'); }
+function save(name, rows) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCSV(rows)], {type: 'text/csv'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const SAMPLE = [
+  ["Caregiver wages", 620000, [618350, 622080, 634730, 618810, 620270, 623030, 609050, 620410, 624510, 630170, 605910, 613170]],
+  ["Caregiver overtime", 140000, [155820, 171760, 161240, 155380, 163840, 163680, 170750, 160540, 156420, 155140, 169930, 155540]],
+  ["Nurse wages", 310000, [304240, 305200, 301260, 309330, 308890, 316370, 310360, 312610, 310000, 313020, 309210, 305870]],
+  ["Payroll taxes", 82000, [84450, 84440, 83670, 83020, 81090, 80670, 80960, 79890, 83310, 81510, 83710, 81440]],
+  ["Health benefits", 96000, [99080, 98330, 92640, 94050, 98760, 95800, 99230, 95310, 93130, 96870, 97870, 94450]],
+  ["Mileage reimbursement", 84000, [91930, 92860, 95260, 94480, 92050, 92540, 91980, 91830, 94630, 92280, 93730, 93300]],
+  ["Medical supplies", 58000, [55490, 59880, 55000, 59170, 54890, 57360, 55670, 56130, 56410, 60460, 61820, 61130]],
+  ["Office wages", 118000, [116290, 117380, 120090, 118840, 115640, 120890, 116310, 116570, 119610, 116990, 116800, 115480]],
+  ["Rent", 41000, [40330, 41140, 40580, 41170, 40790, 40920, 41750, 40970, 41120, 41600, 40480, 40430]],
+  ["Insurance", 48000, [47700, 48420, 89800, 6700, 48250, 47620, 48310, 47780, 48400, 47650, 48180, 47740]],
+  ["Software subscriptions", 46000, [45500, 46380, 45580, 54020, 53740, 51970, 51790, 53490, 54120, 51810, 54150, 53930]],
+  ["Phones and internet", 14000, [14170, 13870, 13330, 13230, 14780, 13560, 14340, 13590, 14540, 14160, 13650, 13450]],
+  ["Answering service", 18000, [20910, 20000, 20220, 20680, 21090, 20760, 20290, 21180, 20190, 19920, 20280, 20520]],
+  ["Recruiting ads", 26000, [22800, 23640, 25040, 26530, 23320, 25000, 28850, 29500, 27140, 27390, 26610, 23380]],
+  ["Training", 22000, [22600, 21580, 19320, 19360, 17400, 17860, 17280, 19350, 18000, 18340, 17790, 18700]],
+  ["Uniforms", 9000, [8810, 9270, 8990, 8600, 9730, 10040, 8900, 8080, 7990, 9810, 8010, 9450]],
+  ["Equipment repairs", 30000, [28100, 32400, 29100, 31500, 27400, 31100, 29300, 57400, 28200, 30900, 28700, 30700]],
+  ["Travel", 12000, [11810, 12470, 11900, 13110, 13650, 12660, 10920, 11910, 10840, 10240, 12560, 12770]],
+  ["Legal and audit", 20000, [18840, 19180, 19440, 20710, 20070, 20410, 20920, 19620, 18510, 21460, 21050, 21560]],
+  ["Printing and postage", 7000, [7570, 7500, 6790, 6420, 6920, 7070, 7380, 6980, 6340, 7430, 6390, 7420]]
+];
+const LIMITS = {limit: 25000, run: 6, close: 1};
+const total = a => a.reduce((t, x) => t + x, 0);
+
+// Looks at the latest run of months that all missed the same way.
+function check([name, budget, actual], {limit, run, close}) {
+  const miss = actual.map(a => a - budget), n = miss.length;
+  const way = miss.map(m => Math.abs(m) <= budget * close / 100 ? 0 : Math.sign(m)), dir = way[n - 1];
+  let len = 0; if (dir) while (len < n && way[n - 1 - len] === dir) len++;
+  const start = n - len, inRun = miss.slice(start), loud = miss.map(m => Math.abs(m) >= limit), repeats = len >= run;
+  const flagged = repeats ? start + run : 0; // month number when the run got long enough
+  const kind = repeats ? (inRun.some(m => Math.abs(m) >= limit) ? 'known' : dir > 0 ? 'leak' : 'under') : loud.some(Boolean) ? 'loud' : 'quiet';
+  return {name, budget, actual, miss, way, dir, len, start, loud, repeats, flagged, kind, year: total(miss), runTotal: total(inRun), average: len ? total(inRun) / len : 0,
+    biggest: miss.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a), byFlag: repeats ? total(miss.slice(start, start + run)) : 0};
+}
+const checkAll = (lines, limits) => lines.map(l => check(l, limits));
+// Chance that a coin-flip line ends on `run` misses in a row, all over budget.
+const byLuck = (count, run) => count / 2 ** run;
+
+// Rows from a spreadsheet (tabs) or a CSV file. Returns {lines} or {error}.
+function parse(text) {
+  const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(r => r.trim()).map(r => {
+    if (r.includes('\t')) return r.split('\t').map(c => c.trim());
+    const out = []; let c = '', q = false;
+    for (let i = 0; i < r.length; i++) { const ch = r[i]; if (q) { if (ch === '"' && r[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; } else if (ch === '"') q = true; else if (ch === ',') { out.push(c.trim()); c = ''; } else c += ch; }
+    return [...out, c.trim()];
+  });
+  const num = c => { const m = /^(\()?-?\$?-?[\d,]*\.?\d+\)?$/.exec(c); if (!m) return NaN; const v = +c.replace(/[$,()]/g, ''); return m[1] ? -v : v; };
+  if (rows.length && isNaN(num(rows[0][1] || ''))) rows.shift();
+  if (!rows.length) return {error: 'Paste at least one row of numbers.'};
+  if (rows.length > 300) return {error: 'That is more than 300 rows. Try a smaller piece.'};
+  const lines = [], bad = [];
+  rows.forEach((r, i) => {
+    while (r.length && r[r.length - 1] === '') r.pop();
+    const [name, ...cells] = r, v = cells.map(num);
+    if (!name) bad.push(`Row ${i + 1} has no name.`);
+    else if (v.some(isNaN)) bad.push(`${name}: "${cells[v.findIndex(isNaN)]}" isn't a number.`);
+    else if (!(v[0] > 0)) bad.push(`${name}: the budget needs to be more than zero.`);
+    else if (v.length < 4 || v.length > 13) bad.push(`${name}: found ${Math.max(0, v.length - 1)} months. It needs 3 to 12.`);
+    else lines.push([name, v[0], v.slice(1)]);
+  });
+  if (!bad.length && new Set(lines.map(l => l[2].length)).size > 1) bad.push('Every row needs the same number of months.');
+  return bad.length ? {error: bad.slice(0, 5).join('\n') + (bad.length > 5 ? `\nAnd ${bad.length - 5} more.` : '')} : {lines};
+}
+let state = {...LIMITS}, lines = SAMPLE, own = false;
+const months = () => lines[0][2].length, mon = i => own ? 'Month ' + (i + 1) : MONTHS[i], monS = i => own ? 'M' + (i + 1) : MONTHS[i];
+const side = v => Math.round(v) === 0 ? 'on budget' : `${money(v)} ${v > 0 ? 'over' : 'under'}`;
+const words = 'no one two three four five six seven eight nine'.split(' '), say = n => words[n] || n, cap = s => s[0].toUpperCase() + s.slice(1);
+function drawInputs() {
+  $('#globals').innerHTML = field('limit', state.limit, 'Report limit, $', 'A month this far off gets explained', 'min="1"') + field('run', state.run, 'Months in a row', 'How long before it counts', 'min="2" max="12" step="1"') + field('close', state.close, 'Close enough, %', 'Smaller misses count as on budget', 'max="50"');
+}
+const toText = l => ['Line\tMonthly budget\t' + l[0][2].map((_, i) => monS(i)).join('\t'), ...l.map(([n, b, a]) => [n, b, ...a].join('\t'))].join('\n');
+function render() {
+  const all = checkAll(lines, state), n = months(), leaks = all.filter(x => x.kind === 'leak').sort((a, b) => b.runTotal - a.runTotal), under = all.filter(x => x.kind === 'under'), sumL = total(leaks.map(x => x.runTotal));
+  const tooLong = state.run > n;
+  $('#lead').textContent = leaks.length ? `${cap(say(leaks.length))} ${leaks.length === 1 ? 'line keeps' : 'lines keep'} going over budget, and ${leaks.length === 1 ? 'it' : 'none of them'} never reached your ${money(state.limit)} limit.`.replace('none of them never', 'none of them ever') : 'No quiet leaks with these limits.';
+  $('#sub').textContent = tooLong ? `You asked for ${state.run} months in a row, but there are only ${n} months here.` : leaks.length ? `${leaks.length === 1 ? 'It has' : "Together they've"} cost ${money(sumL)} more than planned so far.` : `No line went over budget ${say(state.run)} months in a row without reaching the limit.`;
+  $('#leaks').innerHTML = leaks.map(x => `<div class="panel"><h3>${esc(x.name)}</h3><b class="big">${money(x.runTotal)} over</b><p>${plural(x.len, 'month')} in a row, since ${mon(x.start)}. The biggest single month was ${money(Math.max(...x.miss.slice(x.start)))}.</p><p class="soft">At this pace, another 12 months would cost ${money(x.average * 12)} more than budget.</p></div>`).join('') || '<p class="soft">Nothing here. Try fewer months in a row or a higher limit.</p>';
+  const top = Math.max(...all.flatMap(x => x.miss.map(m => Math.min(Math.abs(m), state.limit))), 1);
+  const k = v => { const t = Math.abs(v) / 1000, s = t >= 10 ? t.toFixed(0) : t.toFixed(1); return +s === 0 ? '0' : (v > 0 ? '+' : '−') + s; };
+  const shade = (v, w) => w ? `style="background:color-mix(in srgb,var(${v > 0 ? '--down' : '--up'}) ${Math.round(16 + 50 * Math.min(1, Math.abs(v) / top))}%,var(--card))"` : 'class="s"';
+  $('#grid').innerHTML = `<table><thead><tr><th scope="col">Cost line</th>${Array.from({length: n}, (_, i) => `<th scope="col">${monS(i)}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${all.map(x => `<tr${x.repeats ? ' class="hit"' : ''}><th scope="row">${esc(x.name)}</th>${x.miss.map((m, i) => { let s = shade(m, x.way[i]); if (x.loud[i]) s = s.startsWith('class') ? 'class="s loud"' : 'class="loud" ' + s; return `<td ${s} data-tip="${esc(`${x.name}, ${mon(i)}: ${side(m)}`)}">${k(m)}</td>`; }).join('')}<td><b>${k(x.year)}</b></td></tr>`).join('')}</tbody></table>`;
+  const what = {leak: 'Quiet leak', under: 'Under budget every time', known: 'Repeating, already on the report', loud: 'Loud, not repeating'};
+  const shown = all.filter(x => x.kind !== 'quiet').sort((a, b) => Math.abs(b.year) - Math.abs(a.year));
+  $('#compare').innerHTML = shown.length ? table(['Cost line', '#Biggest month', '#Months on the report', '#Whole period', 'What it is'], shown.map(x => [esc(x.name), side(x.biggest), x.loud.filter(Boolean).length, side(x.year), what[x.kind]])) : '<p class="soft">Nothing reached the limit, and nothing repeats.</p>';
+  const opts = [2, 3, 4, 6, 8, 10].filter(r => r <= n);
+  $('#wait').innerHTML = table(['Months in a row', '#Lines flagged as leaks', '#You might expect by luck', '#Gone before the flag'], opts.map(r => { const f = checkAll(lines, {...state, run: r}).filter(x => x.kind === 'leak'); return [r, f.length, byLuck(lines.length, r).toFixed(1), money(total(f.map(x => x.byFlag)))]; }));
+  const luck = byLuck(lines.length, state.run);
+  $('#say').textContent = `With ${plural(lines.length, 'line')} and ${state.run} months in a row, about ${luck.toFixed(1)} lines would be flagged by luck alone, even if nothing was wrong.` + (under.length ? ` ${under.map(x => x.name).join(', ')} ${under.length === 1 ? 'has' : 'have'} the opposite pattern: under budget every time. That can mean the budget is too high, or that something planned isn't happening.` : '');
+}
+$('#reset').onclick = () => { state.limit = LIMITS.limit; state.run = LIMITS.run; state.close = LIMITS.close; lines = SAMPLE; own = false; $('#err').textContent = ''; $('#csv').value = toText(lines); drawInputs(); render(); };
+$('#load').onclick = () => { const r = parse($('#csv').value); $('#err').textContent = r.error || ''; if (r.error) return; lines = r.lines; own = JSON.stringify(lines) !== JSON.stringify(SAMPLE); render(); scrollTo({top: 0, behavior: 'smooth'}); };
+$('#save').onclick = () => { const name = {leak: 'Quiet leak', under: 'Under budget every time', known: 'Repeating, already on the report', loud: 'Loud, not repeating', quiet: 'Nothing to flag'}; save('quiet-leaks.csv', [['Cost line', 'Monthly budget', 'What it is', 'Months in a row', 'Run total', 'Biggest month', 'Months at or over the limit', 'Whole period', 'Report limit', 'Months needed', 'Close enough %'], ...checkAll(lines, state).map(x => [x.name, x.budget, name[x.kind], x.len, x.runTotal.toFixed(2), x.biggest.toFixed(2), x.loud.filter(Boolean).length, x.year.toFixed(2), state.limit, state.run, state.close])]); };
+$('#csv').value = toText(lines); drawInputs(); bind(state, render); render();
+</script>
+</body>
+</html>
